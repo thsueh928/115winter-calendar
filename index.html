@@ -392,7 +392,16 @@
         EDITABLE_COLS.forEach(col => {
           const td = document.createElement('td');
           td.className = 'editable';
-          td.textContent = row[col] || '';
+          const rawVal = row[col] || '';
+
+          if (col === '共同行事' && !rawVal && HOLIDAY_LABELS[dateKey]) {
+            td.textContent = HOLIDAY_LABELS[dateKey];
+            td.style.color = 'var(--holiday)';
+            td.style.fontWeight = '600';
+          } else {
+            td.textContent = rawVal;
+          }
+
           td.addEventListener('click', () => {
             if (!sessionPwd) return;
             openEditModal(row, col);
