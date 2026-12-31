@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>南興國小 115學年寒假行事曆</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --holiday: #dc2626;
+      --c-common: #ef4444;
+      --c-edu: #f59e0b;
+      --c-student: #10b981;
+      --c-general: #3b82f6;
+      --c-kinder: #ec4899;
+      --c-duty: #4b5563;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft JhengHei", "PingFang TC", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    /* 頂部導覽列 */
+    .topbar {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: #4f46e5;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+    .sync-status {
+      font-size: 0.8rem;
+      color: #059669;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 2px;
+    }
+    .sync-status.loading { color: #d97706; }
+    .sync-status.error { color: #dc2626; }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn-print { background: #10b981; color: #fff; }
+    .btn-login { background: #1e293b; color: #fff; }
+    .btn-logout { background: #ef4444; color: #fff; }
+
+    /* 主內容卡片 */
+    .container {
+      max-width: 1400px;
+      margin: 18px auto;
+      padding: 0 16px;
+    }
+    .table-wrap {
+      background: var(--card);
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+      overflow-x: auto;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 980px;
+      table-layout: fixed;
+    }
+    thead th {
+      padding: 12px 8px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      text-align: center;
+      border-right: 1px solid rgba(255,255,255,0.25);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    th.col-basic { background: #f8fafc; color: #334155; border-right: 1px solid var(--border); width: 58px; }
+    th.col-date  { background: #f8fafc; color: #334155; border-right: 1px solid var(--border); width: 72px; }
+    th.col-day   { background: #f8fafc; color: #334155; border-right: 1px solid var(--border); width: 56px; }
+    th.col-common  { background: var(--c-common); color: #fff; }
+    th.col-edu     { background: var(--c-edu); color: #fff; }
+    th.col-student { background: var(--c-student); color: #fff; }
+    th.col-general { background: var(--c-general); color: #fff; }
+    th.col-kinder  { background: var(--c-kinder); color: #fff; }
+    th.col-duty    { background: var(--c-duty); color: #fff; width: 120px; border-right: none; }
+
+    tbody td {
+      border-top: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      padding: 10px 8px;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      vertical-align: top;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    tbody td:last-child { border-right: none; }
+    td.center { text-align: center; vertical-align: middle; }
+    tr.weekend td.center { color: var(--holiday); font-weight: 600; }
+    tr.weekend { background: #fffafb; }
+
+    /* 編輯模式提示 */
+    body.edit-mode td.editable {
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    body.edit-mode td.editable:hover {
+      background: #fef9c3 !important;
+      outline: 2px dashed #eab308;
+      outline-offset: -2px;
+    }
+
+    /* 彈跳視窗 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      width: 100%;
+      max-width: 440px;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 20px 30px rgba(0,0,0,0.2);
+    }
+    .modal h2 { margin: 0 0 12px; font-size: 1.1rem; }
+    .modal label { display: block; font-size: 0.85rem; color: var(--muted); margin: 10px 0 4px; }
+    .modal input, .modal textarea {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.92rem;
+    }
+    .modal textarea { min-height: 120px; resize: vertical; }
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .btn-cancel { background: #e2e8f0; color: #334155; }
+    .btn-save { background: #2563eb; color: #fff; }
+    .edit-badge {
+      display: none;
+      background: #fef3c7;
+      color: #92400e;
+      font-size: 0.8rem;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-weight: 600;
+    }
+    body.edit-mode .edit-badge { display: inline-block; }
+
+    /* 列印樣式 */
+    @media print {
+      body { background: #fff; }
+      .topbar { position: static; border-bottom: none; padding: 0 0 10px; }
+      .actions, .edit-badge { display: none !important; }
+      .container { margin: 0; padding: 0; max-width: 100%; }
+      .table-wrap { box-shadow: none; border: 1px solid #999; border-radius: 0; }
+      table { min-width: 100%; font-size: 11px; }
+      thead th {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        position: static;
+      }
+      @page { size: A4 landscape; margin: 10mm; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">📅</div>
+      <div>
+        <h1>南興國小 115學年寒假行事曆</h1>
+        <div id="syncStatus" class="sync-status loading">⏳ 正在同步資料...</div>
+      </div>
+      <span id="editBadge" class="edit-badge">✏️ 編輯模式中（點擊表格即可修改）</span>
+    </div>
+    <div class="actions">
+      <button class="btn btn-print" onclick="window.print()">🖨️ 列印 PDF</button>
+      <button id="loginBtn" class="btn btn-login" onclick="openLoginModal()">🔒 處室填寫登入</button>
+      <button id="logoutBtn" class="btn btn-logout" style="display:none;" onclick="logout()">登出</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="col-basic">週別</th>
+            <th class="col-date">日期</th>
+            <th class="col-day">星期</th>
+            <th class="col-common">共同行事</th>
+            <th class="col-edu">教務處</th>
+            <th class="col-student">學務處</th>
+            <th class="col-general">總務處</th>
+            <th class="col-kinder">幼兒園</th>
+            <th class="col-duty">當日職班</th>
+          </tr>
+        </thead>
+        <tbody id="calendarBody">
+          <tr><td colspan="9" class="center" style="padding:36px;color:#64748b;">資料載入中，請稍候...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- 登入視窗 -->
+  <div id="loginModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>處室填寫登入</h2>
+      <label for="editorName">填寫人 / 處室名稱（將記錄於修改人欄位）</label>
+      <input type="text" id="editorName" placeholder="例如：教務處-王老師" />
+      <label for="adminPassword">管理員密碼（對應試算表「設定」B2）</label>
+      <input type="password" id="adminPassword" placeholder="請輸入密碼" />
+      <div class="modal-footer">
+        <button class="btn btn-cancel" onclick="closeModal('loginModal')">取消</button>
+        <button class="btn btn-save" onclick="doLogin()">登入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 編輯儲存格視窗 -->
+  <div id="editModal" class="modal-backdrop">
+    <div class="modal">
+      <h2 id="editTitle">編輯內容</h2>
+      <label for="editTextarea">行事曆內容（可換行）</label>
+      <textarea id="editTextarea"></textarea>
+      <div class="modal-footer">
+        <button class="btn btn-cancel" onclick="closeModal('editModal')">取消</button>
+        <button class="btn btn-save" id="saveBtn" onclick="saveCell()">儲存並同步</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ★★★ 請將這裡換成你部署後取得的 Google Apps Script 網址 ★★★
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxjb5Ued9a2ZQj0UrXQLSbxXJFCwTxf8ODkqKVHXYrySbG70y1l_BNdBEix3HSdYdOs/exec';
+
+    const EDITABLE_COLS = ['共同行事', '教務處', '學務處', '總務處', '幼兒園', '當日職班'];
+    let sessionPwd = '';
+    let sessionEditor = '';
+    let currentEdit = null;
+    let calendarRows = [];
+
+    async function loadData() {
+      const statusEl = document.getElementById('syncStatus');
+      statusEl.className = 'sync-status loading';
+      statusEl.textContent = '⏳ 正在同步資料...';
+      try {
+        const res = await fetch(API_URL);
+        const json = await res.json();
+        if (json.status !== 'success') throw new Error(json.message);
+        calendarRows = json.rows || [];
+        renderTable();
+        statusEl.className = 'sync-status';
+        statusEl.textContent = '✅ 資料已同步';
+      } catch (err) {
+        statusEl.className = 'sync-status error';
+        statusEl.textContent = '⚠️ 同步失敗：' + err.message;
+        document.getElementById('calendarBody').innerHTML =
+          `<tr><td colspan="9" class="center" style="padding:32px;color:#dc2626;">無法讀取資料，請確認 API_URL 是否正確以及 GAS 是否已部署為「所有人」可存取。</td></tr>`;
+      }
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('calendarBody');
+      if (!calendarRows.length) {
+        tbody.innerHTML = '<tr><td colspan="9" class="center" style="padding:32px;">目前沒有資料</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = '';
+      calendarRows.forEach(row => {
+        const tr = document.createElement('tr');
+        const dayStr = String(row['星期'] || '').trim();
+        if (dayStr === '六' || dayStr === '日') {
+          tr.classList.add('weekend');
+        }
+
+        // 週別、日期(月/日)、星期
+        const tdWeek = document.createElement('td');
+        tdWeek.className = 'center';
+        tdWeek.textContent = row['週別'] || '';
+        tr.appendChild(tdWeek);
+
+        const tdDate = document.createElement('td');
+        tdDate.className = 'center';
+        const m = row['月'] || '';
+        const d = row['日'] || '';
+        tdDate.textContent = (m && d) ? `${m}/${d}` : d;
+        tr.appendChild(tdDate);
+
+        const tdDay = document.createElement('td');
+        tdDay.className = 'center';
+        tdDay.textContent = dayStr;
+        tr.appendChild(tdDay);
+
+        // 各處室可編輯欄位
+        EDITABLE_COLS.forEach(col => {
+          const td = document.createElement('td');
+          td.className = 'editable';
+          td.textContent = row[col] || '';
+          td.addEventListener('click', () => {
+            if (!sessionPwd) return;
+            openEditModal(row, col);
+          });
+          tr.appendChild(td);
+        });
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function openLoginModal() {
+      document.getElementById('loginModal').classList.add('open');
+      document.getElementById('adminPassword').focus();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    async function doLogin() {
+      const editor = document.getElementById('editorName').value.trim() || '處室人員';
+      const pwd = document.getElementById('adminPassword').value;
+      if (!pwd) { alert('請輸入密碼'); return; }
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'login', password: pwd })
+        });
+        const json = await res.json();
+        if (json.status === 'success') {
+          sessionPwd = pwd;
+          sessionEditor = editor;
+          document.body.classList.add('edit-mode');
+          document.getElementById('loginBtn').style.display = 'none';
+          document.getElementById('logoutBtn').style.display = 'inline-flex';
+          document.getElementById('editBadge').textContent = `✏️ 編輯模式：${editor}（點擊儲存格修改）`;
+          closeModal('loginModal');
+        } else {
+          alert(json.message || '密碼錯誤');
+        }
+      } catch (err) {
+        alert('驗證失敗：' + err.message);
+      }
+    }
+
+    function logout() {
+      sessionPwd = '';
+      sessionEditor = '';
+      document.body.classList.remove('edit-mode');
+      document.getElementById('loginBtn').style.display = 'inline-flex';
+      document.getElementById('logoutBtn').style.display = 'none';
+      document.getElementById('adminPassword').value = '';
+    }
+
+    function openEditModal(row, colName) {
+      currentEdit = { row, colName };
+      document.getElementById('editTitle').textContent =
+        `編輯 ${row['月']}/${row['日']}(${row['星期']}) — ${colName}`;
+      document.getElementById('editTextarea').value = row[colName] || '';
+      document.getElementById('editModal').classList.add('open');
+      document.getElementById('editTextarea').focus();
+    }
+
+    async function saveCell() {
+      if (!currentEdit) return;
+      const saveBtn = document.getElementById('saveBtn');
+      const newValue = document.getElementById('editTextarea').value;
+      saveBtn.disabled = true;
+      saveBtn.textContent = '儲存中...';
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'update',
+            password: sessionPwd,
+            rowIndex: currentEdit.row._rowIndex,
+            colName: currentEdit.colName,
+            newValue: newValue,
+            editor: sessionEditor
+          })
+        });
+        const json = await res.json();
+        if (json.status === 'success') {
+          currentEdit.row[currentEdit.colName] = newValue;
+          renderTable();
+          closeModal('editModal');
+        } else {
+          alert('儲存失敗：' + json.message);
+        }
+      } catch (err) {
+        alert('儲存錯誤：' + err.message);
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = '儲存並同步';
+      }
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
